@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultima Squad efficiency calculator</title>
+<meta name="claude:search" content="An English efficiency calculator for the MapleStory Ultima Squad mini-game event. Pick a stage, gold bonus, mercenary level or measured EXP and your clear time to get gold and EXP per run and per hour, plus a cutoff table showing the clear time each stage needs to match your current efficiency. Bright orange MapleStory-style panels; a farming or grinding spot optimiser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7ef,#1a120c);--card:light-dark(#ffffff,#26190f);--ink:light-dark(#2a1a0e,#fbeee2);--mute:light-dark(#7a5a44,#c9ab92);--or:#ff6600;--or2:light-dark(#cc5200,#ff8a3d);--line:light-dark(#ffb380,#7a3d14);--soft:light-dark(#fff0e6,#331f10);--good:light-dark(#047857,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--or);color:#fff;padding:28px 16px 34px}
+header div{max-width:1000px;margin:0 auto}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:8px 0 0;max-width:62ch;opacity:.95}
+</style>
+<header><div>
+<h1>Ultima Squad efficiency calculator</h1>
+<p>Enter your stage, gold bonus, EXP and clear time to see gold and EXP per hour, and how fast every other stage must be cleared to match it.</p>
+</div></header>
+
+<style>
+main{max-width:1000px;margin:-18px auto 0;padding:0 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.box{background:var(--card);border:4px solid var(--or);border-radius:20px;box-shadow:5px 5px 0 var(--or2);padding:22px}
+.box.t{border-color:var(--line);box-shadow:5px 5px 0 var(--soft)}
+.box h2{color:var(--or);font-size:26px;text-align:center;margin-bottom:6px}
+.box h3{color:var(--or2);font-size:21px;text-align:center}
+.sec{border-bottom:3px dashed #ff9933;color:var(--or2);font-weight:700;font-size:15px;margin:20px 0 6px;padding-bottom:3px}
+label{display:block;font-weight:700;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;font:700 16px Inter,sans-serif;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input[readonly]{opacity:.7}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+button{width:100%;margin-top:18px;min-height:52px;font:600 19px Fredoka,Inter,sans-serif;color:#fff;background:var(--or);border:0;border-radius:12px;box-shadow:0 4px 0 #cc5200;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #cc5200}
+.res{margin-top:20px;padding:14px 16px;background:var(--soft);border:2px solid #ff9955;border-radius:14px}
+.res p{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:7px 0;font-weight:700}
+.res b{color:#d43f00;font-size:18px}
+:root[data-theme=dark] .res b{color:#ff9a5c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .res b{color:#ff9a5c}}
+.res hr{border:0;height:2px;background:var(--line);margin:10px 0}
+.intro{font-size:14px;color:var(--mute);text-align:center;margin:8px 0 14px}
+.scroll{max-height:560px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;text-align:center;font-size:15px}
+th{position:sticky;top:0;background:var(--soft);color:var(--or2);padding:9px;border-bottom:2px solid var(--line)}
+td{padding:8px;border-bottom:1px dashed var(--line);font-weight:700}
+td+td{color:var(--good)}
+tr.cur td{background:var(--or);color:#fff}
+tr.w td:first-child::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;vertical-align:middle}
+.tier4 td:first-child::after{background:#3b82f6}.tier5 td:first-child::after{background:#a855f7}.tier6 td:first-child::after{background:#eab308}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;color:var(--mute);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+</style>
+<main>
+<section class="box">
+<h2>Calculator</h2>
+
+<div class="sec">1. Gold</div>
+<label for="stage">Stage</label>
+<select id="stage"></select>
+<label for="baseGold">Base gold per wave</label>
+<input id="baseGold" type="number" readonly value="580">
+<label for="bonus">Bonus gold gain</label>
+<select id="bonus">
+<option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="30">30%</option>
+</select>
+
+<div class="sec">2. EXP</div>
+<label for="mode">EXP method</label>
+<select id="mode">
+<option value="auto">Enter my level (auto estimate)</option>
+<option value="manual">Enter EXP at 10% progress (exact)</option>
+</select>
+<div id="gA">
+<label for="level">Mercenary level (1–40)</label>
+<input id="level" type="number" min="1" max="40" value="28" inputmode="numeric">
+<p class="hint">Estimated from average player data. Use the exact method for precise numbers.</p>
+</div>
+<div id="gM" hidden>
+<label for="eTen">EXP gained at 10% progress (%)</label>
+<input id="eTen" type="number" step="0.001" min="0" value="0.0" inputmode="decimal">
+<p class="hint">Clear the first 2 waves; when the progress bar hits exactly 10%, enter how much EXP % you've gained.</p>
+</div>
+
+<div class="sec">3. Clear time</div>
+<div class="row">
+<div><label for="tMin">Minutes</label><input id="tMin" type="number" min="0" value="2" inputmode="numeric"></div>
+<div><label for="tSec">Seconds</label><input id="tSec" type="number" min="0" max="59" value="26" inputmode="numeric"></div>
+</div>
+
+<button id="calc" type="button">Calculate efficiency</button>
+<p class="hint" id="err" hidden>Please enter a clear time.</p>
+
+<div class="res" id="rBox" hidden>
+<p>Total gold per run <b id="rG">0</b></p>
+<p>Gold per hour <b id="rGph">0</b></p>
+<hr>
+<p>EXP per run <b id="rE">0</b></p>
+<p>EXP per hour <b id="rEph">0</b></p>
+</div>
+</section>
+
+<section class="box t">
+<h3>Stage cutoff times</h3>
+<p class="intro">To match your current gold efficiency, <b>clear each stage within this time</b>.</p>
+<div class="scroll">
+<table><thead><tr><th>Stage</th><th>Clear within</th></tr></thead><tbody id="cut"></tbody></table>
+</div>
+<div class="key"><span style="--c:#3b82f6">Tier 4 drops (2-7+)</span><span style="--c:#a855f7">Tier 5 (3-1+)</span><span style="--c:#eab308">Tier 6 (3-7+)</span></div>
+</section>
+</main>
+
+<style>
+.guide{max-width:1000px;margin:0 auto;padding:0 16px 48px}
+.guide h2{font-size:28px;color:var(--or);margin:0 0 14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.steps div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px}
+.steps h3{font-size:19px;margin-bottom:6px}
+.steps p,.steps li{margin:0 0 6px;font-size:15px}
+.steps ul{padding-left:18px;margin:0}
+.foot{font-size:13px;color:var(--mute);margin-top:22px}
+.foot a{color:var(--or2)}
+</style>
+<section class="guide">
+<h2>How to use it</h2>
+<div class="steps">
+<div><h3>1. Stage and gold bonus</h3><p>Pick the stage you're running; its base gold fills in automatically. Then choose your squad's bonus gold gain.</p></div>
+<div><h3>2. Choose an EXP method</h3><ul><li><b>Quick:</b> enter your mercenary's level and EXP per run is estimated from average player data.</li><li><b>Exact:</b> clear the first 2 waves and enter the EXP % gained when progress hits exactly 10%.</li></ul><p>EXP per stage varies with your mercenary's level, so the exact method is the accurate one.</p></div>
+<div><h3>3. Enter your clear time</h3><p>Enter how long one full run took, then hit Calculate. Compare gold and EXP per hour across stages to find your best farming spot.</p></div>
+<div><h3>4. Drops</h3><p>Stages 2-7 and up drop tier 4 items, 3-1 and up drop tier 5, and 3-7 and up drop tier 6.</p></div>
+</div>
+<p class="foot">English translation of the Ultima Squad calculator by Miha (<a href="https://miha7.tistory.com/190">miha7.tistory.com/190</a>), shared under CC BY-NC 4.0. Same formulas and data as the original.</p>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const STAGES="1-1,1-2,1-3,1-4,1-5,1-6,1-7,1-8,1-9,2-1,2-2,2-3,2-4,2-5,2-6,2-7,2-8,2-9,3-1,3-2,3-3,3-4,3-5,3-6,3-7,3-8,3-9".split(",");
+const GOLD=[10,30,50,70,90,110,130,150,170,400,430,460,490,520,550,580,610,640,700,750,800,850,900,950,1000,1050,1100];
+// EXP factor by mercenary level (index = level), from the original calculator
+const RATE=[0,5.72,5.72,5.72,5.72,5.72,4.24,4.34,4.24,4.24,3.06,3.06,3.06,2.46,2.54,2.46,1.98,1.98,1.64,1.44,1.24,1.06,1.06,0.87,0.87,0.87,0.69,0.69,0.69,0.50,0.51,0.35,0.36,0.35,0.35,0.35,0.23,0.23,0.23,0.23,0.23];
+const tier=i=>i>=24?"tier6":i>=18?"tier5":i>=15?"tier4":"";
+
+$("stage").innerHTML=STAGES.map((s,i)=>`<option value="${GOLD[i]}"${s=="2-7"?" selected":""}>${s} (${GOLD[i]} gold)</option>`).join("");
+
+const secs=()=>(parseInt($("tMin").value)||0)*60+(parseInt($("tSec").value)||0);
+
+function table(){
+  const bG=parseFloat($("baseGold").value)||0,sec=secs(),body=$("cut");
+  if(!sec){body.innerHTML="<tr><td colspan='2'>Enter a clear time.</td></tr>";return}
+  const eff=bG/sec;
+  body.innerHTML=STAGES.map((s,i)=>{
+    const t=GOLD[i]/eff,m=Math.floor(t/60),x=Math.floor(t%60);
+    const txt=(m==0&&x==0)?"Not achievable":`${m}m ${x}s`;
+    const cls=[GOLD[i]==bG?"cur":"",tier(i)?"w "+tier(i):""].join(" ").trim();
+    return `<tr class="${cls}"><td>${s}</td><td>${txt}</td></tr>`;
+  }).join("");
+}
+
+function calc(){
+  const sec=secs();
+  $("err").hidden=!!sec;
+  if(!sec){$("rBox").hidden=true;return}
+  const bG=parseFloat($("baseGold").value)||0,mult=1+(parseFloat($("bonus").value)||0)/100;
+  const tG=bG*mult*80; // 80 waves per run
+  let tE;
+  if($("mode").value=="manual") tE=(parseFloat($("eTen").value)||0)*11;
+  else{let lv=parseInt($("level").value)||18;lv=Math.min(40,Math.max(1,lv));tE=bG*0.002073*RATE[lv]}
+  $("rG").textContent=Math.floor(tG).toLocaleString()+" gold";
+  $("rGph").textContent=Math.floor(tG/sec*3600).toLocaleString()+" gold";
+  $("rE").textContent=tE.toFixed(3)+" %";
+  $("rEph").textContent=(tE/sec*3600).toFixed(3)+" % / hr";
+  $("rBox").hidden=false;
+}
+
+$("stage").addEventListener("change",e=>{$("baseGold").value=e.target.value;table()});
+$("mode").addEventListener("change",e=>{$("gA").hidden=e.target.value!="auto";$("gM").hidden=e.target.value!="manual"});
+for(const id of["tMin","tSec","bonus"])$(id).addEventListener("input",table);
+$("calc").addEventListener("click",()=>{table();calc()});
+table();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
